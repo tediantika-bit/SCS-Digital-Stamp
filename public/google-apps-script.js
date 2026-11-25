@@ -498,6 +498,22 @@ function doPost(e) {
         .setMimeType(ContentService.MimeType.JSON);
     }
 
+    // 11. Hapus Pelanggan dari Sheet Pelanggan
+    if (action === "delete_customer") {
+      var sheetCustDel = ss.getSheetByName("Pelanggan");
+      var targetCustCode = String(data.customerCode || "").trim();
+      if (sheetCustDel && sheetCustDel.getLastRow() > 1 && targetCustCode) {
+        var custCodes = sheetCustDel.getRange(2, 1, sheetCustDel.getLastRow() - 1, 1).getValues();
+        for (var pIdx = custCodes.length - 1; pIdx >= 0; pIdx--) {
+          if (String(custCodes[pIdx][0] || "").trim() === targetCustCode) {
+            sheetCustDel.deleteRow(pIdx + 2);
+          }
+        }
+      }
+      return ContentService.createTextOutput(JSON.stringify({ success: true, action: action }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
     return ContentService.createTextOutput(JSON.stringify({ success: true }))
       .setMimeType(ContentService.MimeType.JSON);
 

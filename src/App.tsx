@@ -48,6 +48,7 @@ import { sound } from './utils/audio';
 import {
   sendTransactionToGoogleSheets,
   sendCustomerToGoogleSheets,
+  deleteCustomerFromGoogleSheets,
   sendRedemptionToGoogleSheets,
   sendSettingsToGoogleSheets,
   sendCashEntryToGoogleSheets,
@@ -57,6 +58,43 @@ import {
   sendDebtCancellationToGoogleSheets,
   fetchDataFromGoogleSheets,
 } from './utils/googleSheets';
+
+const DELETED_CUSTOMERS_KEY = 'scs_deleted_customer_codes_v1';
+
+function getDeletedCustomerCodes(): Set<string> {
+  if (typeof window === 'undefined') return new Set();
+  try {
+    const raw = localStorage.getItem(DELETED_CUSTOMERS_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? new Set(parsed.map((x: unknown) => String(x))) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function addDeletedCustomerCode(code: string): void {
+  if (typeof window === 'undefined' || !code) return;
+  const set = getDeletedCustomerCodes();
+  set.add(code);
+  try {
+    localStorage.setItem(DELETED_CUSTOMERS_KEY, JSON.stringify(Array.from(set)));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function removeDeletedCustomerCode(code: string): void {
+  if (typeof window === 'undefined' || !code) return;
+  const set = getDeletedCustomerCodes();
+  if (set.delete(code)) {
+    try {
+      localStorage.setItem(DELETED_CUSTOMERS_KEY, JSON.stringify(Array.from(set)));
+    } catch {
+      // ignore storage errors
+    }
+  }
+}
 
 // Views
 import { DashboardView } from './views/DashboardView';
@@ -186,15 +224,18 @@ export default function App() {
             return prev;
           }
 
-          // Merge customers by customerCode / id (remote + local unsynced)
+          // Merge customers by customerCode / id (remote + local unsynced, excluding deleted tombstones)
+          const deletedCodes = getDeletedCustomerCodes();
           const customerMap = new Map<string, Customer>();
           prev.customers.forEach(c => {
             const key = c.customerCode || c.id;
+            if (deletedCodes.has(key) || deletedCodes.has(c.id)) return;
             const cleanP = sanitizePhone(c.phone);
             customerMap.set(key, { ...c, id: key, customerCode: key, phone: cleanP || undefined });
           });
           pulled.customers.forEach(c => {
             const key = c.customerCode || c.id;
+            if (deletedCodes.has(key) || deletedCodes.has(c.id)) return;
             const existing = customerMap.get(key);
             const cleanRemoteP = sanitizePhone(c.phone);
             const cleanExistingP = sanitizePhone(existing?.phone);
@@ -782,6 +823,7 @@ export default function App() {
 
   // Customer Management
   const handleSaveCustomer = (cust: Customer) => {
+    removeDeletedCustomerCode(cust.customerCode || cust.id);
     const exists = data.customers.some(c => c.id === cust.id);
     let nextCustomers: Customer[];
     if (exists) {
@@ -800,6 +842,33 @@ export default function App() {
     if (data.settings.googleSheetsScriptUrl) {
       const bal = getCustomerStampBalance(cust.id, data.ledgers);
       sendCustomerToGoogleSheets(data.settings.googleSheetsScriptUrl, cust, bal);
+    }
+  };
+
+  const handleDeleteCustomer = (customer: Customer) => {
+    const codeKey = customer.customerCode || customer.id;
+    addDeletedCustomerCode(codeKey);
+    if (customer.id && customer.id !== codeKey) {
+      addDeletedCustomerCode(customer.id);
+    }
+
+    setData(prev => {
+      const next = {
+        ...prev,
+        customers: prev.customers.filter(
+          c => c.id !== customer.id && c.customerCode !== codeKey
+        ),
+      };
+      saveAppData(next);
+      return next;
+    });
+
+    if (inspectCustomer && (inspectCustomer.id === customer.id || inspectCustomer.customerCode === codeKey)) {
+      setInspectCustomer(null);
+    }
+
+    if (data.settings.googleSheetsScriptUrl) {
+      deleteCustomerFromGoogleSheets(data.settings.googleSheetsScriptUrl, codeKey);
     }
   };
 
@@ -834,6 +903,9 @@ export default function App() {
   };
 
   const handleResetData = () => {
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem(DELETED_CUSTOMERS_KEY);
+    }
     const reset = resetAllData();
     setData(reset);
   };
@@ -956,6 +1028,7 @@ export default function App() {
               setEditingCustomer(cust);
               setIsCustomerModalOpen(true);
             }}
+            onDeleteCustomer={handleDeleteCustomer}
             onNewTransaction={cust => {
               setTrxCustomer(cust);
               setIsTrxModalOpen(true);
@@ -1359,7 +1432,20 @@ export default function App() {
             setEditingCustomer(null);
           }}
           customer={editingCustomer}
-          existingCount={data.customers.length}
+          existingCount={(() => {
+            const deletedCodes = Array.from(getDeletedCustomerCodes());
+            const allCodes = [
+              ...data.customers.map(c => c.customerCode || c.id),
+              ...data.transactions.map(t => t.customerId),
+              ...data.debts.map(d => d.customerId),
+              ...deletedCodes,
+            ];
+            const maxNum = allCodes.reduce((max, code) => {
+              const m = /^SCS-(\d+)$/i.exec(String(code || '').trim());
+              return m ? Math.max(max, parseInt(m[1], 10)) : max;
+            }, 0);
+            return Math.max(data.customers.length, maxNum);
+          })()}
           settings={data.settings}
           onSave={handleSaveCustomer}
         />

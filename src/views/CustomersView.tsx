@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Users, Search, UserPlus, QrCode, Stamp, Gift, Phone, Calendar, ArrowRight, Eye, Edit2, CheckCircle2, XCircle, ExternalLink, Copy, Check, Clock } from 'lucide-react';
+import { Users, Search, UserPlus, Stamp, Gift, Phone, Eye, Edit2, ExternalLink, Copy, Check, Clock, Trash2, AlertTriangle } from 'lucide-react';
 import { Customer, StampLedger, CustomerDebt, StoreSettings } from '../types';
 import { getCustomerStampBalance, formatDate, formatRupiah } from '../utils/storage';
 import { StampCard } from '../components/StampCard';
@@ -17,6 +17,7 @@ interface Props {
   settings: StoreSettings;
   onAddCustomer: () => void;
   onEditCustomer: (customer: Customer) => void;
+  onDeleteCustomer: (customer: Customer) => void;
   onNewTransaction: (customer: Customer) => void;
   onRedeemReward: (customer: Customer) => void;
   selectedCustomer: Customer | null;
@@ -31,6 +32,7 @@ export const CustomersView: React.FC<Props> = ({
   settings,
   onAddCustomer,
   onEditCustomer,
+  onDeleteCustomer,
   onNewTransaction,
   onRedeemReward,
   selectedCustomer,
@@ -40,6 +42,12 @@ export const CustomersView: React.FC<Props> = ({
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'reward_ready' | 'unpaid_debt'>('all');
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
+  const [deletingCustomer, setDeletingCustomer] = useState<{
+    customer: Customer;
+    balance: number;
+    unpaidCount: number;
+    unpaidTotal: number;
+  } | null>(null);
 
   const customerItems = customers.map(c => {
     const balance = getCustomerStampBalance(c.id, ledgers);
@@ -236,6 +244,21 @@ export const CustomersView: React.FC<Props> = ({
                         ) : (
                           <Copy className="w-3.5 h-3.5" />
                         )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDeletingCustomer({
+                            customer,
+                            balance: customer.balance,
+                            unpaidCount: customer.unpaidDebts.length,
+                            unpaidTotal: customer.unpaidTotal,
+                          })
+                        }
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+                        title="Hapus data pelanggan"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
@@ -440,6 +463,30 @@ export const CustomersView: React.FC<Props> = ({
                   <ExternalLink className="w-4 h-4 text-orange-600" />
                   <span>Buka Kartu</span>
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const selUnpaid = debts.filter(
+                      d =>
+                        d.status === 'unpaid' &&
+                        (d.customerId === selectedCustomer.id ||
+                          d.customerId === selectedCustomer.customerCode ||
+                          d.customerName.toLowerCase().trim() === selectedCustomer.name.toLowerCase().trim())
+                    );
+                    setDeletingCustomer({
+                      customer: selectedCustomer,
+                      balance: getCustomerStampBalance(selectedCustomer.id, ledgers),
+                      unpaidCount: selUnpaid.length,
+                      unpaidTotal: selUnpaid.reduce((s, d) => s + d.amount, 0),
+                    });
+                  }}
+                  className="py-2.5 px-3 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold flex items-center gap-1.5 transition"
+                  title="Hapus data pelanggan"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  <span>Hapus</span>
+                </button>
               </div>
 
               {/* Transaction & Stamp History Tabs */}
@@ -472,6 +519,75 @@ export const CustomersView: React.FC<Props> = ({
                     ))}
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirm Delete Customer Modal */}
+      {deletingCustomer && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center gap-3 text-rose-600">
+              <div className="p-2.5 rounded-2xl bg-rose-50 shrink-0">
+                <AlertTriangle className="w-6 h-6" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="font-bold text-base text-slate-900">Hapus Data Pelanggan?</h3>
+                <p className="text-xs text-slate-500 truncate">
+                  {deletingCustomer.customer.name} · {deletingCustomer.customer.customerCode}
+                </p>
+              </div>
+            </div>
+
+            {deletingCustomer.unpaidCount > 0 && (
+              <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
+                <p className="font-bold flex items-center gap-1.5">
+                  <Clock className="w-4 h-4 text-amber-600 shrink-0" />
+                  <span>Perhatian: Masih Ada Hutang Belum Lunas!</span>
+                </p>
+                <p className="text-[11px] text-amber-800 leading-relaxed">
+                  Pelanggan ini masih memiliki{' '}
+                  <strong className="tabular-nums">{deletingCustomer.unpaidCount} nota hutang</strong>{' '}
+                  senilai <strong className="tabular-nums">{formatRupiah(deletingCustomer.unpaidTotal)}</strong>.
+                  Catatan hutangnya tetap tersimpan di tab Hutang meski profil pelanggan dihapus.
+                </p>
+              </div>
+            )}
+
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1">
+              <div className="flex items-center justify-between">
+                <span>Saldo stempel saat ini</span>
+                <span className="font-bold text-slate-900 tabular-nums">
+                  {deletingCustomer.balance} / {settings.rewardRequiredStamps || 25} stempel
+                </span>
+              </div>
+            </div>
+
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Pelanggan <strong>{deletingCustomer.customer.name}</strong> akan dihapus dari daftar
+              member dan sheet <strong>Pelanggan</strong> di Google Spreadsheet. Riwayat transaksi
+              dan laporan omzet lama toko tetap aman tersimpan.
+            </p>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setDeletingCustomer(null)}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onDeleteCustomer(deletingCustomer.customer);
+                  setDeletingCustomer(null);
+                }}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shadow-xs active:scale-95"
+              >
+                Ya, Hapus Pelanggan
+              </button>
             </div>
           </div>
         </div>

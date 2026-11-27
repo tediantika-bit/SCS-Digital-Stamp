@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { CashBookEntry, CashBookEntryType, StoreSettings } from '../types';
 import { formatRupiah, formatDate } from '../utils/storage';
+import { exportBukuKasToExcel } from '../utils/excelExport';
 
 interface Props {
   entries: CashBookEntry[];
@@ -206,31 +207,6 @@ export const BukuKasView: React.FC<Props> = ({
     setIsModalOpen(false);
   };
 
-  const handleExportCSV = () => {
-    const rows = [
-      ['Kode Kas', 'Waktu', 'Jenis', 'Kategori', 'Keterangan', 'Masuk (Rp)', 'Keluar (Rp)', 'Saldo (Rp)'],
-      ...displayedEntries.map(e => [
-        e.entryCode,
-        formatDate(e.date || e.createdAt),
-        e.type === 'in' ? 'Masuk' : 'Keluar',
-        e.category,
-        `"${(e.description || '').replace(/"/g, '""')}"`,
-        e.type === 'in' ? e.amount : 0,
-        e.type === 'out' ? e.amount : 0,
-        e.runningBalance,
-      ]),
-    ];
-
-    const csvContent = 'data:text/csv;charset=utf-8,' + rows.map(r => r.join(',')).join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `Buku_Kas_Umum_${todayPrefix}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
   const periodLabel =
     periodFilter === 'today'
       ? 'Hari Ini'
@@ -239,6 +215,15 @@ export const BukuKasView: React.FC<Props> = ({
       : periodFilter === 'custom'
       ? customDate
       : 'Semua Waktu';
+
+  const handleExportExcel = () => {
+    exportBukuKasToExcel({
+      entries: displayedEntries,
+      settings,
+      periodLabel,
+      fileDatePrefix: todayPrefix,
+    });
+  };
 
   return (
     <div className="space-y-6">
@@ -438,12 +423,13 @@ export const BukuKasView: React.FC<Props> = ({
 
             <button
               type="button"
-              onClick={handleExportCSV}
+              onClick={handleExportExcel}
               disabled={displayedEntries.length === 0}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 text-xs font-bold text-slate-700 transition whitespace-nowrap shrink-0"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 disabled:opacity-40 text-xs font-bold text-emerald-700 transition whitespace-nowrap shrink-0"
+              title="Unduh file Excel (.xlsx) rapi dengan kolom terpisah & rumus total"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Unduh CSV</span>
+              <span>Unduh Excel</span>
             </button>
           </div>
         </div>

@@ -1,0 +1,15 @@
+Kode Kas,Waktu,Jenis,Kategori,Keterangan,Masuk (Rp),Keluar (Rp),Saldo (Rp)
+BKU-20261122-001,22 Nov 2026, 18.36,Keluar,Pengeluaran Lainnya,"belanja",0,3000000,0
+BKU-20261121-002,21 Nov 2026, 12.09,Keluar,Belanja Kertas / ATK,"Belanja barang",0,299000,3000000
+BKU-20261121-001,21 Nov 2026, 12.08,Masuk,Setoran / Pemasukan Harian,"Tambahan modal",2000000,0,3299000
+BKU-20261119-002,19 Nov 2026, 08.47,Masuk,Transaksi Pelanggan,"SUPARDI · Token listrik",200000,0,1299000
+BKU-20261119-001,19 Nov 2026, 08.14,Masuk,Transaksi Pelanggan,"ITOH MAMAH AUL · Pulsa",25000,0,1099000
+BKU-20261118-009,18 Nov 2026, 20.47,Masuk,Transaksi Pelanggan,"B. AGUSTINA · Lainnya",280000,0,1074000
+BKU-20261118-008,18 Nov 2026, 19.41,Masuk,Transaksi Pelanggan,"SUPARDI · Top Up E-Money - Dana",50000,0,794000
+BKU-20261118-007,18 Nov 2026, 19.14,Masuk,Transaksi Pelanggan,"BUDE BLOK K 8 · Pulsa - Dana",200000,0,744000
+BKU-20261118-006,18 Nov 2026, 18.43,Masuk,Transaksi Pelanggan,"TEH RUMSIYAH · Top Up E-Money - Dana",300000,0,544000
+BKU-20261118-005,18 Nov 2026, 18.00,Masuk,Transaksi Pelanggan,"MAMAH NENG NAZWA · Token listrik",200000,0,244000
+BKU-20261118-004,18 Nov 2026, 15.07,Masuk,Tambah Modal Tunai,"Tambahan Modal",50000,0,44000
+BKU-20261118-003,18 Nov 2026, 15.06,Keluar,Belanja Kertas / ATK,"Belanja pulpen joyko 1 pak",0,23000,-6000
+BKU-20261118-002,18 Nov 2026, 15.05,Masuk,Penjualan Tunai (Non-Stempel),"Kaos kaki",12000,0,17000
+BKU-20261118-001,18 Nov 2026, 15.03,Masuk,Penjualan Tunai (Non-Stempel),"Jilid",5000,0,5000

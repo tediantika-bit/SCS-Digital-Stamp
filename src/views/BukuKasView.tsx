@@ -32,7 +32,7 @@ interface Props {
 
 const IN_CATEGORIES = [
   'Setoran / Pemasukan Harian',
-  'Pelunasan Hutang Tunai',
+  'Pelunasan Kasbon Tunai',
   'Saldo Awal Laci',
   'Tambah Modal Tunai',
   'Pendapatan Lainnya',

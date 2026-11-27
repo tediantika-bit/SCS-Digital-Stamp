@@ -59,7 +59,7 @@ Anda berhak menukarkan *1 ${settings.defaultRewardName}* gratis di kasir ${setti
     return `🧾 *CATATAN TRANSAKSI (BELUM LUNAS) - ${settings.storeName.toUpperCase()}*
 ----------------------------------------
 Halo Kak *${customer.name}* (ID: ${customer.customerCode}),
-Berikut rincian transaksi Anda yang tercatat sebagai *Hutang / Bayar Nanti*:
+Berikut rincian transaksi Anda yang tercatat sebagai *Kasbon / Bayar Nanti*:
 
 📋 *Rincian Transaksi:*
 • Layanan: ${serviceName}
@@ -132,15 +132,15 @@ export function createDebtCreatedWAMessage(
   debt: CustomerDebt,
   settings: StoreSettings
 ): string {
-  return `🧾 *CATATAN HUTANG MEMBER - ${settings.storeName.toUpperCase()}*
+  return `🧾 *CATATAN KASBON MEMBER - ${settings.storeName.toUpperCase()}*
 ----------------------------------------
 Halo Kak *${customer.name}* (ID: ${customer.customerCode}),
-Berikut rincian catatan Anda yang tercatat di daftar *Hutang / Bayar Nanti*:
+Berikut rincian catatan Anda yang tercatat di daftar *Kasbon / Bayar Nanti*:
 
 📋 *Rincian Catatan:*
 • Layanan: ${debt.description || debt.categoryName || 'Transaksi Toko'}
 • Nominal Tagihan: *${formatRupiah(debt.amount)}*
-• Kode Hutang: ${debt.debtCode}
+• Kode Kasbon: ${debt.debtCode}
 • Waktu: ${formatDate(debt.createdAt)}
 
 ⏳ *Status Pembayaran:* *BELUM LUNAS*
@@ -162,13 +162,13 @@ export function createDebtSettledWAMessage(
 ): string {
   const payLabel = debt.settledMethod === 'qris' ? 'QRIS' : 'Cash (Tunai)';
 
-  return `✅ *BUKTI PELUNASAN HUTANG - ${settings.storeName.toUpperCase()}*
+  return `✅ *BUKTI PELUNASAN KASBON - ${settings.storeName.toUpperCase()}*
 ----------------------------------------
 Halo Kak *${customer.name}* (ID: ${customer.customerCode}),
-Terima kasih! Tagihan hutang Anda telah *LUNAS*:
+Terima kasih! Tagihan kasbon Anda telah *LUNAS*:
 
 📋 *Rincian Pelunasan:*
-• Kode Hutang: ${debt.debtCode}
+• Kode Kasbon: ${debt.debtCode}
 • Layanan: ${debt.description || debt.categoryName || 'Transaksi Toko'}
 • Nominal Lunas: *${formatRupiah(debt.amount)}* (${payLabel})
 • Waktu Lunas: ${formatDate(debt.settledAt || new Date().toISOString())}
@@ -191,12 +191,12 @@ export function createDebtReminderWAMessage(
   settings: StoreSettings
 ): string {
   const code = 'debtCode' in debt && debt.debtCode ? debt.debtCode : ('transactionCode' in debt ? debt.transactionCode : '');
-  return `📌 *PENGINGAT TAGIHAN - ${settings.storeName.toUpperCase()}*
+  return `📌 *PENGINGAT TAGIHAN KASBON - ${settings.storeName.toUpperCase()}*
 ----------------------------------------
 Halo Kak *${customer.name}* (ID: ${customer.customerCode}),
-Menginformasikan rincian tagihan yang belum diselesaikan di ${settings.storeName}:
+Menginformasikan rincian tagihan kasbon yang belum diselesaikan di ${settings.storeName}:
 
-• Kode Catatan: ${code}
+• Kode Kasbon: ${code}
 • Tanggal: ${formatDate(debt.createdAt)}
 • Layanan: ${debt.description || debt.categoryName || 'Transaksi Toko'}
 • Total Tagihan: *${formatRupiah(debt.amount)}*
@@ -230,10 +230,10 @@ export function createConsolidatedDebtReminderWAMessage(
     })
     .join('\n');
 
-  return `📌 *PENGINGAT TAGIHAN - ${settings.storeName.toUpperCase()}*
+  return `📌 *PENGINGAT TAGIHAN KASBON - ${settings.storeName.toUpperCase()}*
 ----------------------------------------
 Halo Kak *${customer.name}* (ID: ${customer.customerCode}),
-Menginformasikan total *${unpaidDebts.length} catatan hutang* yang belum diselesaikan di ${settings.storeName}:
+Menginformasikan total *${unpaidDebts.length} catatan kasbon* yang belum diselesaikan di ${settings.storeName}:
 
 ${lines}
 

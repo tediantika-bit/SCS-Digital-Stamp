@@ -157,7 +157,7 @@ export const CustomersView: React.FC<Props> = ({
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Punya Hutang ({customerItems.filter(c => c.unpaidDebts.length > 0).length})
+            Punya Kasbon ({customerItems.filter(c => c.unpaidDebts.length > 0).length})
           </button>
           <button
             onClick={() => setFilterStatus('active')}
@@ -309,7 +309,7 @@ export const CustomersView: React.FC<Props> = ({
                       <div className="min-w-0">
                         <p className="text-[11px] font-bold text-amber-900 flex items-center gap-1 truncate">
                           <Clock className="w-3 h-3 text-amber-600 shrink-0" />
-                          <span>Hutang: {formatRupiah(customer.unpaidTotal)}</span>
+                          <span>Kasbon: {formatRupiah(customer.unpaidTotal)}</span>
                         </p>
                         <p className="text-[10px] text-amber-700">
                           {customer.unpaidDebts.length} nota belum lunas
@@ -326,7 +326,7 @@ export const CustomersView: React.FC<Props> = ({
                           sendWhatsAppMessage(customer.phone, msg);
                         }}
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition shadow-xs whitespace-nowrap shrink-0"
-                        title="Kirim pengingat tagihan hutang via WhatsApp"
+                        title="Kirim pengingat tagihan kasbon via WhatsApp"
                       >
                         <WhatsAppIcon className="w-3 h-3 text-white" />
                         <span>Tagih WA</span>
@@ -437,7 +437,7 @@ export const CustomersView: React.FC<Props> = ({
                       className="py-2.5 px-3.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition active:scale-95"
                     >
                       <WhatsAppIcon className="w-4 h-4 text-white" />
-                      <span>Ingatkan Hutang ({selUnpaid.length})</span>
+                      <span>Ingatkan Kasbon ({selUnpaid.length})</span>
                     </button>
                   );
                 })()}
@@ -544,13 +544,13 @@ export const CustomersView: React.FC<Props> = ({
               <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
                 <p className="font-bold flex items-center gap-1.5">
                   <Clock className="w-4 h-4 text-amber-600 shrink-0" />
-                  <span>Perhatian: Masih Ada Hutang Belum Lunas!</span>
+                  <span>Perhatian: Masih Ada Kasbon Belum Lunas!</span>
                 </p>
                 <p className="text-[11px] text-amber-800 leading-relaxed">
                   Pelanggan ini masih memiliki{' '}
-                  <strong className="tabular-nums">{deletingCustomer.unpaidCount} nota hutang</strong>{' '}
+                  <strong className="tabular-nums">{deletingCustomer.unpaidCount} nota kasbon</strong>{' '}
                   senilai <strong className="tabular-nums">{formatRupiah(deletingCustomer.unpaidTotal)}</strong>.
-                  Catatan hutangnya tetap tersimpan di tab Hutang meski profil pelanggan dihapus.
+                  Catatan kasbonnya tetap tersimpan di tab Kasbon meski profil pelanggan dihapus.
                 </p>
               </div>
             )}

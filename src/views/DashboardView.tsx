@@ -310,7 +310,7 @@ export const DashboardView: React.FC<Props> = ({
                       {trx.status === 'confirmed' && isUnpaidDebt(trx) ? (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold tabular-nums bg-amber-50 text-amber-800 border border-amber-200">
                           <Clock className="w-3 h-3 text-amber-600" />
-                          Hutang · +{trx.pendingStamps || 0} tertahan
+                          Kasbon · +{trx.pendingStamps || 0} tertahan
                         </span>
                       ) : (
                         <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-black tabular-nums ${

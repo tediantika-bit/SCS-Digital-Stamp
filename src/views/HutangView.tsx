@@ -254,7 +254,7 @@ export const HutangView: React.FC<Props> = ({
       return;
     }
     if (numericAmount <= 0) {
-      setFormError('Nominal hutang harus lebih dari Rp0.');
+      setFormError('Nominal kasbon harus lebih dari Rp0.');
       return;
     }
 
@@ -303,7 +303,7 @@ export const HutangView: React.FC<Props> = ({
         <div>
           <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
             <Clock className="w-6 h-6 text-amber-600 shrink-0" />
-            <span>Catatan Hutang Member</span>
+            <span>Catatan Kasbon Member</span>
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             Khusus member terdaftar · Pencatatan tagihan terpisah tanpa perolehan stempel
@@ -316,7 +316,7 @@ export const HutangView: React.FC<Props> = ({
           className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition shadow-md shadow-amber-600/20 active:scale-95 whitespace-nowrap shrink-0"
         >
           <Plus className="w-4 h-4" />
-          <span>+ Catat Hutang Baru</span>
+          <span>+ Catat Kasbon Baru</span>
         </button>
       </div>
 
@@ -325,7 +325,7 @@ export const HutangView: React.FC<Props> = ({
         <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 mb-1.5">
             <span className="text-[11px] font-bold uppercase tracking-wider">
-              Total Piutang Belum Lunas
+              Total Kasbon Belum Lunas
             </span>
             <Clock className="w-4 h-4 text-amber-600 shrink-0" />
           </div>
@@ -340,7 +340,7 @@ export const HutangView: React.FC<Props> = ({
         <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 mb-1.5">
             <span className="text-[11px] font-bold uppercase tracking-wider">
-              Member Punya Hutang
+              Member Punya Kasbon
             </span>
             <Users className="w-4 h-4 text-slate-500 shrink-0" />
           </div>
@@ -461,8 +461,8 @@ export const HutangView: React.FC<Props> = ({
                         <CheckCircle2 className="w-8 h-8 mx-auto mb-2 text-emerald-300" />
                         <p className="font-semibold text-slate-700">
                           {unpaidDebts.length === 0
-                            ? 'Tidak ada hutang member yang belum lunas'
-                            : 'Tidak ada data hutang yang cocok dengan pencarian'}
+                            ? 'Tidak ada kasbon member yang belum lunas'
+                            : 'Tidak ada data kasbon yang cocok dengan pencarian'}
                         </p>
                       </td>
                     </tr>
@@ -535,8 +535,8 @@ export const HutangView: React.FC<Props> = ({
                         <CheckCircle2 className="w-8 h-8 mx-auto mb-2 text-emerald-300" />
                         <p className="font-semibold text-slate-700">
                           {unpaidDebts.length === 0
-                            ? 'Belum ada catatan hutang aktif'
-                            : 'Tidak ada catatan hutang yang cocok dengan pencarian'}
+                            ? 'Belum ada catatan kasbon aktif'
+                            : 'Tidak ada catatan kasbon yang cocok dengan pencarian'}
                         </p>
                         {unpaidDebts.length === 0 && (
                           <button
@@ -545,7 +545,7 @@ export const HutangView: React.FC<Props> = ({
                             className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition shadow-xs"
                           >
                             <Plus className="w-4 h-4" />
-                            <span>Catat Hutang Member Pertama</span>
+                            <span>Catat Kasbon Member Pertama</span>
                           </button>
                         )}
                       </td>
@@ -612,7 +612,7 @@ export const HutangView: React.FC<Props> = ({
                                 type="button"
                                 onClick={() => setCancellingDebt(debt)}
                                 className="px-2 py-1.5 rounded-lg text-[11px] font-semibold text-rose-600 hover:bg-rose-50 transition whitespace-nowrap shrink-0"
-                                title="Batalkan catatan hutang"
+                                title="Batalkan catatan kasbon"
                               >
                                 Batalkan
                               </button>
@@ -647,7 +647,7 @@ export const HutangView: React.FC<Props> = ({
                     <td colSpan={5} className="px-4 py-12 text-center text-slate-400">
                       <Receipt className="w-8 h-8 mx-auto mb-2 text-slate-300" />
                       <p className="font-semibold text-slate-700">
-                        Belum ada riwayat hutang lunas atau dibatalkan
+                        Belum ada riwayat kasbon lunas atau dibatalkan
                       </p>
                     </td>
                   </tr>
@@ -731,10 +731,10 @@ export const HutangView: React.FC<Props> = ({
                 </div>
                 <div>
                   <h3 className="font-bold text-base leading-tight">
-                    Catat Hutang Member Baru
+                    Catat Kasbon Member Baru
                   </h3>
                   <p className="text-xs text-amber-100">
-                    Khusus member terdaftar · Catatan hutang tidak memperoleh stempel
+                    Khusus member terdaftar · Catatan kasbon tidak memperoleh stempel
                   </p>
                 </div>
               </div>
@@ -853,11 +853,11 @@ export const HutangView: React.FC<Props> = ({
                   </div>
                 )}
 
-                {/* 3. Nominal Hutang */}
+                {/* 3. Nominal Kasbon */}
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
                     <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                      3. Nominal Hutang (Rp)
+                      3. Nominal Kasbon (Rp)
                     </label>
                     <span className="text-[11px] font-medium text-slate-500">
                       Tanpa perolehan stempel
@@ -914,7 +914,7 @@ export const HutangView: React.FC<Props> = ({
                 <label className="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200/80 flex items-center justify-between cursor-pointer select-none">
                   <div className="flex items-center gap-2 text-xs font-semibold text-emerald-950">
                     <WhatsAppIcon className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span>Kirim Info Catatan Hutang via WA</span>
+                    <span>Kirim Info Catatan Kasbon via WA</span>
                   </div>
                   <input
                     type="checkbox"
@@ -943,7 +943,7 @@ export const HutangView: React.FC<Props> = ({
                   className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white text-xs font-bold shadow-md shadow-amber-600/20 active:scale-95 transition"
                 >
                   <Clock className="w-4 h-4" />
-                  <span>Simpan Catatan Hutang</span>
+                  <span>Simpan Catatan Kasbon</span>
                 </button>
               </div>
             </form>
@@ -951,7 +951,7 @@ export const HutangView: React.FC<Props> = ({
         </div>
       )}
 
-      {/* Modal: Pelunasan Hutang */}
+      {/* Modal: Pelunasan Kasbon */}
       {settlingDebt && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
           <div className="w-full max-w-md rounded-3xl bg-white shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
@@ -961,7 +961,7 @@ export const HutangView: React.FC<Props> = ({
                   <CheckCircle2 className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-base leading-tight">Pelunasan Hutang</h3>
+                  <h3 className="font-bold text-base leading-tight">Pelunasan Kasbon</h3>
                   <p className="text-xs text-emerald-100">
                     {settlingDebt.customerName} · {settlingDebt.debtCode}
                   </p>
@@ -1094,7 +1094,7 @@ export const HutangView: React.FC<Props> = ({
                 <AlertTriangle className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="font-bold text-base text-slate-900">Batalkan Hutang?</h3>
+                <h3 className="font-bold text-base text-slate-900">Batalkan Kasbon?</h3>
                 <p className="text-xs text-slate-500">
                   {cancellingDebt.debtCode} · {formatRupiah(cancellingDebt.amount)}
                 </p>
@@ -1102,7 +1102,7 @@ export const HutangView: React.FC<Props> = ({
             </div>
 
             <p className="text-xs text-slate-600 leading-relaxed">
-              Catatan hutang milik <strong>{cancellingDebt.customerName}</strong> sebesar{' '}
+              Catatan kasbon milik <strong>{cancellingDebt.customerName}</strong> sebesar{' '}
               <strong>{formatRupiah(cancellingDebt.amount)}</strong> akan ditandai batal dan
               dipindahkan ke riwayat.
             </p>

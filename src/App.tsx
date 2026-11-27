@@ -1201,7 +1201,7 @@ export default function App() {
                 activeTab === 'debts' ? 'text-amber-700 font-bold' : ''
               }`}
             >
-              <span>Hutang</span>
+              <span>Kasbon</span>
               {unpaidDebtCount > 0 && (
                 <span className="font-mono text-[10px] font-black text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded-md tabular-nums">
                   {unpaidDebtCount}
@@ -1360,7 +1360,7 @@ export default function App() {
             {unpaidDebtCount > 0 && (
               <span className="absolute top-0.5 right-2 w-2 h-2 rounded-full bg-amber-600" />
             )}
-            <span className="text-[10px] mt-0.5 truncate max-w-full px-0.5 leading-tight">Hutang</span>
+            <span className="text-[10px] mt-0.5 truncate max-w-full px-0.5 leading-tight">Kasbon</span>
           </button>
 
           <button

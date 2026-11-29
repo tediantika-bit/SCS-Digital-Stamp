@@ -82,6 +82,18 @@ export interface CashBookEntry {
   createdAt: string;
 }
 
+export interface ProfitEntry {
+  id: string;
+  entryCode: string; // e.g. LBA-20261129-001
+  date: string; // YYYY-MM-DD
+  productName: string; // Produk
+  costPrice: number; // Hrg (Harga Modal / Beli)
+  sellPrice: number; // Hrg Jual
+  profit: number; // Laba (sellPrice - costPrice)
+  createdBy: string;
+  createdAt: string;
+}
+
 export type StampLedgerType = 'earn' | 'redeem' | 'adjustment' | 'reversal';
 
 export interface StampLedger {

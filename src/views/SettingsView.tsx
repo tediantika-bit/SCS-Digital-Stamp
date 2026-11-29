@@ -21,7 +21,7 @@ import {
   Link,
   Send,
 } from 'lucide-react';
-import { StoreSettings, TransactionCategory, Reward, Customer, Transaction, Redemption, StampLedger, CashBookEntry, CustomerDebt } from '../types';
+import { StoreSettings, TransactionCategory, Reward, Customer, Transaction, Redemption, StampLedger, CashBookEntry, CustomerDebt, ProfitEntry } from '../types';
 import { formatRupiah, formatDate } from '../utils/storage';
 import {
   GOOGLE_APPS_SCRIPT_TEMPLATE,
@@ -40,6 +40,7 @@ interface Props {
   ledgers?: StampLedger[];
   cashBook?: CashBookEntry[];
   debts?: CustomerDebt[];
+  profits?: ProfitEntry[];
   onSaveSettings: (settings: StoreSettings) => void;
   onSaveCategories?: (categories: TransactionCategory[]) => void;
   onResetData: () => void;
@@ -56,6 +57,7 @@ export const SettingsView: React.FC<Props> = ({
   ledgers = [],
   cashBook = [],
   debts = [],
+  profits = [],
   onSaveSettings,
   onResetData,
   onPullData,
@@ -192,7 +194,8 @@ export const SettingsView: React.FC<Props> = ({
         ledgers,
         formData,
         cashBook,
-        debts
+        debts,
+        profits
       );
       setSyncStatus(res);
       if (res.success) {

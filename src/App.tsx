@@ -22,6 +22,7 @@ import {
   RefreshCw,
   BookOpen,
   Clock,
+  TrendingUp,
 } from 'lucide-react';
 
 import {
@@ -35,6 +36,7 @@ import {
   CashBookEntry,
   CashBookEntryType,
   CustomerDebt,
+  ProfitEntry,
 } from './types';
 import {
   loadAppData,
@@ -56,6 +58,9 @@ import {
   sendDebtToGoogleSheets,
   sendDebtSettlementToGoogleSheets,
   sendDebtCancellationToGoogleSheets,
+  sendProfitEntryToGoogleSheets,
+  updateProfitEntryInGoogleSheets,
+  deleteProfitEntryFromGoogleSheets,
   fetchDataFromGoogleSheets,
 } from './utils/googleSheets';
 
@@ -106,6 +111,7 @@ import { ReportsView } from './views/ReportsView';
 import { SettingsView } from './views/SettingsView';
 import { BukuKasView } from './views/BukuKasView';
 import { HutangView } from './views/HutangView';
+import { ProfitView } from './views/ProfitView';
 import { PublicCardView } from './views/PublicCardView';
 import { LoginModal } from './views/LoginModal';
 
@@ -123,6 +129,7 @@ type AdminTab =
   | 'debts'
   | 'transactions'
   | 'cashbook'
+  | 'profit'
   | 'rewards'
   | 'reports'
   | 'settings';
@@ -443,6 +450,25 @@ export default function App() {
             (a, b) => new Date(b.date || b.createdAt).getTime() - new Date(a.date || a.createdAt).getTime()
           );
 
+          // Merge profit entries by entryCode (keep local unsynced entries)
+          const profitMap = new Map<string, ProfitEntry>();
+          (prev.profits || []).forEach(p => {
+            profitMap.set(p.entryCode, p);
+          });
+          (pulled.profits || []).forEach(p => {
+            const existing = profitMap.get(p.entryCode);
+            profitMap.set(p.entryCode, {
+              ...existing,
+              ...p,
+              id: existing?.id || p.id,
+            });
+          });
+          const mergedProfits = Array.from(profitMap.values()).sort((a, b) => {
+            const diff = a.date.localeCompare(b.date);
+            if (diff !== 0) return diff;
+            return a.createdAt.localeCompare(b.createdAt);
+          });
+
           const next = {
             ...prev,
             customers: mergedCustomers,
@@ -451,6 +477,7 @@ export default function App() {
             redemptions: mergedRedemptions,
             cashBook: mergedCashBook,
             debts: mergedDebts,
+            profits: mergedProfits,
             rewards: updatedRewards,
             settings: mergedSettings,
           };
@@ -719,6 +746,83 @@ export default function App() {
 
     if (data.settings.googleSheetsScriptUrl) {
       deleteCashEntryFromGoogleSheets(data.settings.googleSheetsScriptUrl, target.entryCode);
+    }
+  };
+
+  // Catatan Laba Produk Handlers
+  const handleAddProfitEntry = (input: {
+    date: string;
+    productName: string;
+    costPrice: number;
+    sellPrice: number;
+  }) => {
+    const nowIso = new Date().toISOString();
+    const dateKey = (input.date || nowIso.slice(0, 10)).slice(0, 10);
+    const datePart = dateKey.replace(/-/g, '');
+    const lbaPrefix = `LBA-${datePart}-`;
+    const maxSeq = (data.profits || [])
+      .filter(p => p.entryCode.startsWith(lbaPrefix))
+      .reduce((max, p) => Math.max(max, parseInt(p.entryCode.replace(lbaPrefix, ''), 10) || 0), 0);
+    const seq = String(maxSeq + 1).padStart(3, '0');
+
+    const newEntry: ProfitEntry = {
+      id: generateId('lba'),
+      entryCode: `${lbaPrefix}${seq}`,
+      date: dateKey,
+      productName: input.productName,
+      costPrice: input.costPrice,
+      sellPrice: input.sellPrice,
+      profit: input.sellPrice - input.costPrice,
+      createdBy: 'Admin SCS',
+      createdAt: nowIso,
+    };
+
+    setData(prev => {
+      const next = { ...prev, profits: [...(prev.profits || []), newEntry] };
+      saveAppData(next);
+      return next;
+    });
+
+    if (data.settings.googleSheetsScriptUrl) {
+      sendProfitEntryToGoogleSheets(data.settings.googleSheetsScriptUrl, newEntry);
+    }
+  };
+
+  const handleUpdateProfitEntry = (updatedEntry: ProfitEntry) => {
+    const normalized: ProfitEntry = {
+      ...updatedEntry,
+      profit: updatedEntry.sellPrice - updatedEntry.costPrice,
+    };
+
+    setData(prev => {
+      const next = {
+        ...prev,
+        profits: (prev.profits || []).map(p => (p.id === normalized.id ? normalized : p)),
+      };
+      saveAppData(next);
+      return next;
+    });
+
+    if (data.settings.googleSheetsScriptUrl) {
+      updateProfitEntryInGoogleSheets(data.settings.googleSheetsScriptUrl, normalized);
+    }
+  };
+
+  const handleDeleteProfitEntry = (entryId: string) => {
+    const target = (data.profits || []).find(p => p.id === entryId);
+    if (!target) return;
+
+    setData(prev => {
+      const next = {
+        ...prev,
+        profits: (prev.profits || []).filter(p => p.id !== entryId),
+      };
+      saveAppData(next);
+      return next;
+    });
+
+    if (data.settings.googleSheetsScriptUrl) {
+      deleteProfitEntryFromGoogleSheets(data.settings.googleSheetsScriptUrl, target.entryCode);
     }
   };
 
@@ -1082,6 +1186,17 @@ export default function App() {
           />
         );
 
+      case 'profit':
+        return (
+          <ProfitView
+            entries={data.profits || []}
+            settings={data.settings}
+            onAddEntry={handleAddProfitEntry}
+            onUpdateEntry={handleUpdateProfitEntry}
+            onDeleteEntry={handleDeleteProfitEntry}
+          />
+        );
+
       case 'rewards':
         return (
           <RewardsView
@@ -1121,6 +1236,7 @@ export default function App() {
             ledgers={data.ledgers}
             cashBook={data.cashBook}
             debts={data.debts}
+            profits={data.profits || []}
             onSaveSettings={handleSaveSettings}
             onSaveCategories={handleSaveCategories}
             onResetData={handleResetData}
@@ -1223,6 +1339,14 @@ export default function App() {
               }`}
             >
               Buku Kas
+            </button>
+            <button
+              onClick={() => setActiveTab('profit')}
+              className={`hover:text-emerald-600 transition whitespace-nowrap shrink-0 ${
+                activeTab === 'profit' ? 'text-emerald-600 font-bold' : ''
+              }`}
+            >
+              Laba
             </button>
             <button
               onClick={() => setActiveTab('rewards')}
@@ -1329,7 +1453,7 @@ export default function App() {
 
       {/* Mobile Fixed Bottom Navigation Bar */}
       <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/80 px-1 py-1 shadow-lg w-full">
-        <div className="grid grid-cols-7 items-center w-full max-w-md mx-auto">
+        <div className="grid grid-cols-8 items-center w-full max-w-lg mx-auto">
           <button
             onClick={() => setActiveTab('dashboard')}
             className={`flex flex-col items-center justify-center py-1 transition min-w-0 ${
@@ -1337,7 +1461,7 @@ export default function App() {
             }`}
           >
             <LayoutDashboard className="w-4 h-4 sm:w-5 sm:h-5" />
-            <span className="text-[10px] mt-0.5 truncate max-w-full px-0.5 leading-tight">Beranda</span>
+            <span className="text-[9px] sm:text-[10px] mt-0.5 truncate max-w-full px-0.5 leading-tight">Beranda</span>
           </button>
 
           <button
@@ -1347,7 +1471,7 @@ export default function App() {
             }`}
           >
             <Users className="w-4 h-4 sm:w-5 sm:h-5" />
-            <span className="text-[10px] mt-0.5 truncate max-w-full px-0.5 leading-tight">Member</span>
+            <span className="text-[9px] sm:text-[10px] mt-0.5 truncate max-w-full px-0.5 leading-tight">Member</span>
           </button>
 
           <button
@@ -1358,9 +1482,9 @@ export default function App() {
           >
             <Clock className="w-4 h-4 sm:w-5 sm:h-5" />
             {unpaidDebtCount > 0 && (
-              <span className="absolute top-0.5 right-2 w-2 h-2 rounded-full bg-amber-600" />
+              <span className="absolute top-0.5 right-1.5 w-2 h-2 rounded-full bg-amber-600" />
             )}
-            <span className="text-[10px] mt-0.5 truncate max-w-full px-0.5 leading-tight">Kasbon</span>
+            <span className="text-[9px] sm:text-[10px] mt-0.5 truncate max-w-full px-0.5 leading-tight">Kasbon</span>
           </button>
 
           <button
@@ -1370,7 +1494,17 @@ export default function App() {
             }`}
           >
             <BookOpen className="w-4 h-4 sm:w-5 sm:h-5" />
-            <span className="text-[10px] mt-0.5 truncate max-w-full px-0.5 leading-tight">Kas</span>
+            <span className="text-[9px] sm:text-[10px] mt-0.5 truncate max-w-full px-0.5 leading-tight">Kas</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('profit')}
+            className={`flex flex-col items-center justify-center py-1 transition min-w-0 ${
+              activeTab === 'profit' ? 'text-emerald-600 font-bold' : 'text-slate-500'
+            }`}
+          >
+            <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5" />
+            <span className="text-[9px] sm:text-[10px] mt-0.5 truncate max-w-full px-0.5 leading-tight">Laba</span>
           </button>
 
           <button
@@ -1380,7 +1514,7 @@ export default function App() {
             }`}
           >
             <Gift className="w-4 h-4 sm:w-5 sm:h-5" />
-            <span className="text-[10px] mt-0.5 truncate max-w-full px-0.5 leading-tight">Hadiah</span>
+            <span className="text-[9px] sm:text-[10px] mt-0.5 truncate max-w-full px-0.5 leading-tight">Hadiah</span>
           </button>
 
           <button
@@ -1390,7 +1524,7 @@ export default function App() {
             }`}
           >
             <BarChart3 className="w-4 h-4 sm:w-5 sm:h-5" />
-            <span className="text-[10px] mt-0.5 truncate max-w-full px-0.5 leading-tight">Laporan</span>
+            <span className="text-[9px] sm:text-[10px] mt-0.5 truncate max-w-full px-0.5 leading-tight">Laporan</span>
           </button>
 
           <button
@@ -1400,7 +1534,7 @@ export default function App() {
             }`}
           >
             <Settings className="w-4 h-4 sm:w-5 sm:h-5" />
-            <span className="text-[10px] mt-0.5 truncate max-w-full px-0.5 leading-tight">Atur</span>
+            <span className="text-[9px] sm:text-[10px] mt-0.5 truncate max-w-full px-0.5 leading-tight">Atur</span>
           </button>
         </div>
       </nav>

@@ -1,4 +1,4 @@
-import { Customer, Transaction, Redemption, StoreSettings, StampLedger, CashBookEntry, CustomerDebt } from '../types';
+import { Customer, Transaction, Redemption, StoreSettings, StampLedger, CashBookEntry, CustomerDebt, ProfitEntry } from '../types';
 import { getCustomerStampBalance, formatRupiah, formatDate, sanitizePhone } from './storage';
 
 /**
@@ -101,13 +101,26 @@ function setupSheets() {
     .setBackground("#d97706").setFontColor("#ffffff").setFontWeight("bold");
   sheetHutang.setFrozenRows(1);
 
+  // 6. Sheet Catatan Laba Produk
+  var sheetLaba = ss.getSheetByName("Laba");
+  if (!sheetLaba) {
+    sheetLaba = ss.insertSheet("Laba");
+  }
+  var headersLaba = [
+    "Kode Laba", "Tanggal", "Produk", "Harga Modal (Rp)", "Harga Jual (Rp)", "Laba (Rp)", "Dicatat Oleh"
+  ];
+  sheetLaba.getRange(1, 1, 1, headersLaba.length).setValues([headersLaba]);
+  sheetLaba.getRange(1, 1, 1, headersLaba.length)
+    .setBackground("#059669").setFontColor("#ffffff").setFontWeight("bold");
+  sheetLaba.setFrozenRows(1);
+
   // Hapus Sheet1 default jika ada dan kosong
   var defaultSheet = ss.getSheetByName("Sheet1");
   if (defaultSheet && ss.getSheets().length > 1) {
     try { ss.deleteSheet(defaultSheet); } catch(e) {}
   }
 
-  Logger.log("Setup 5 Sheet SCS Digital Stamp Berhasil!");
+  Logger.log("Setup 6 Sheet SCS Digital Stamp Berhasil!");
 }
 
 function doGet(e) {
@@ -257,6 +270,7 @@ function doPost(e) {
       var sheetH = ss.getSheetByName("Penukaran_Hadiah");
       var sheetBK = ss.getSheetByName("Buku_Kas");
       var sheetHT = ss.getSheetByName("Hutang");
+      var sheetLB = ss.getSheetByName("Laba");
       
       // Bersihkan data lama (tetap simpan header baris 1)
       if (sheetP.getLastRow() > 1) sheetP.deleteRows(2, sheetP.getLastRow() - 1);
@@ -264,6 +278,7 @@ function doPost(e) {
       if (sheetH.getLastRow() > 1) sheetH.deleteRows(2, sheetH.getLastRow() - 1);
       if (sheetBK && sheetBK.getLastRow() > 1) sheetBK.deleteRows(2, sheetBK.getLastRow() - 1);
       if (sheetHT && sheetHT.getLastRow() > 1) sheetHT.deleteRows(2, sheetHT.getLastRow() - 1);
+      if (sheetLB && sheetLB.getLastRow() > 1) sheetLB.deleteRows(2, sheetLB.getLastRow() - 1);
 
       // Isi Pelanggan
       if (data.customers && data.customers.length > 0) {
@@ -361,6 +376,24 @@ function doPost(e) {
           ];
         });
         sheetHT.getRange(2, 1, rowsHT.length, rowsHT[0].length).setValues(rowsHT);
+      }
+
+      // Isi Catatan Laba Produk
+      if (sheetLB && data.profits && data.profits.length > 0) {
+        var rowsLB = data.profits.map(function(p) {
+          var cost = Number(p.costPrice) || 0;
+          var sell = Number(p.sellPrice) || 0;
+          return [
+            p.entryCode,
+            p.date || p.createdAt,
+            p.productName || "",
+            cost,
+            sell,
+            sell - cost,
+            p.createdBy || "Admin SCS"
+          ];
+        });
+        sheetLB.getRange(2, 1, rowsLB.length, rowsLB[0].length).setValues(rowsLB);
       }
 
       // Simpan Pengaturan Toko jika disertakan
@@ -522,6 +555,74 @@ function doPost(e) {
         .setMimeType(ContentService.MimeType.JSON);
     }
 
+    // 12. Tambah Catatan Laba Produk
+    if (action === "add_profit_entry") {
+      var sheetAddLaba = ss.getSheetByName("Laba");
+      if (!sheetAddLaba) {
+        sheetAddLaba = ss.insertSheet("Laba");
+        var hLaba = ["Kode Laba", "Tanggal", "Produk", "Harga Modal (Rp)", "Harga Jual (Rp)", "Laba (Rp)", "Dicatat Oleh"];
+        sheetAddLaba.getRange(1, 1, 1, hLaba.length).setValues([hLaba]);
+        sheetAddLaba.getRange(1, 1, 1, hLaba.length).setBackground("#059669").setFontColor("#ffffff").setFontWeight("bold");
+        sheetAddLaba.setFrozenRows(1);
+      }
+      var pe = data.entry || {};
+      var pCost = Number(pe.costPrice) || 0;
+      var pSell = Number(pe.sellPrice) || 0;
+      sheetAddLaba.appendRow([
+        pe.entryCode || "",
+        pe.date || pe.createdAt || new Date().toISOString().slice(0, 10),
+        pe.productName || "",
+        pCost,
+        pSell,
+        pSell - pCost,
+        pe.createdBy || "Admin SCS"
+      ]);
+      return ContentService.createTextOutput(JSON.stringify({ success: true, action: action }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    // 13. Update Catatan Laba Produk
+    if (action === "update_profit_entry") {
+      var sheetUpdLaba = ss.getSheetByName("Laba");
+      var ue = data.entry || {};
+      var targetLabaCode = String(ue.entryCode || "").trim();
+      if (sheetUpdLaba && sheetUpdLaba.getLastRow() > 1 && targetLabaCode) {
+        var labaCodes = sheetUpdLaba.getRange(2, 1, sheetUpdLaba.getLastRow() - 1, 1).getValues();
+        for (var uIdx = 0; uIdx < labaCodes.length; uIdx++) {
+          if (String(labaCodes[uIdx][0] || "").trim() === targetLabaCode) {
+            var uCost = Number(ue.costPrice) || 0;
+            var uSell = Number(ue.sellPrice) || 0;
+            sheetUpdLaba.getRange(uIdx + 2, 2, 1, 5).setValues([[
+              ue.date || "",
+              ue.productName || "",
+              uCost,
+              uSell,
+              uSell - uCost
+            ]]);
+            break;
+          }
+        }
+      }
+      return ContentService.createTextOutput(JSON.stringify({ success: true, action: action }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    // 14. Hapus Catatan Laba Produk
+    if (action === "delete_profit_entry") {
+      var sheetDelLaba = ss.getSheetByName("Laba");
+      var delLabaCode = String(data.entryCode || "").trim();
+      if (sheetDelLaba && sheetDelLaba.getLastRow() > 1 && delLabaCode) {
+        var dLabaCodes = sheetDelLaba.getRange(2, 1, sheetDelLaba.getLastRow() - 1, 1).getValues();
+        for (var dlIdx = dLabaCodes.length - 1; dlIdx >= 0; dlIdx--) {
+          if (String(dLabaCodes[dlIdx][0] || "").trim() === delLabaCode) {
+            sheetDelLaba.deleteRow(dlIdx + 2);
+          }
+        }
+      }
+      return ContentService.createTextOutput(JSON.stringify({ success: true, action: action }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
     return ContentService.createTextOutput(JSON.stringify({ success: true }))
       .setMimeType(ContentService.MimeType.JSON);
 
@@ -581,6 +682,7 @@ function getAllDataFromSheets(ss) {
     redemptions: [],
     cashBook: [],
     debts: [],
+    profits: [],
     settings: null,
     timestamp: new Date().toISOString()
   };
@@ -745,6 +847,39 @@ function getAllDataFromSheets(ss) {
     }
   }
 
+  // 6. Baca Sheet Catatan Laba Produk
+  var sheetLB = ss.getSheetByName("Laba");
+  if (sheetLB && sheetLB.getLastRow() > 1) {
+    var colCountLB = Math.min(7, Math.max(6, sheetLB.getLastColumn()));
+    var rowsLB = sheetLB.getRange(2, 1, sheetLB.getLastRow() - 1, colCountLB).getValues();
+    for (var l = 0; l < rowsLB.length; l++) {
+      var rlb = rowsLB[l];
+      if (rlb[0] || rlb[2]) {
+        var lCode = String(rlb[0] || ("LBA-" + (l + 1))).trim();
+        var rawDate = rlb[1];
+        var dateStr = "";
+        if (rawDate instanceof Date && !isNaN(rawDate.getTime())) {
+          dateStr = Utilities.formatDate(rawDate, Session.getScriptTimeZone(), "yyyy-MM-dd");
+        } else {
+          dateStr = String(rawDate || new Date().toISOString().slice(0, 10)).trim().slice(0, 10);
+        }
+        var lCost = Number(rlb[3]) || 0;
+        var lSell = Number(rlb[4]) || 0;
+        result.profits.push({
+          id: "lba-" + lCode,
+          entryCode: lCode,
+          date: dateStr,
+          productName: String(rlb[2] || "").trim(),
+          costPrice: lCost,
+          sellPrice: lSell,
+          profit: lSell - lCost,
+          createdBy: String(rlb[6] || "Admin SCS").trim(),
+          createdAt: dateStr + "T00:00:00.000Z"
+        });
+      }
+    }
+  }
+
   return result;
 }
 `;
@@ -827,7 +962,8 @@ export async function syncAllToGoogleSheets(
   ledgers: StampLedger[],
   settings: StoreSettings,
   cashBook: CashBookEntry[] = [],
-  debts: CustomerDebt[] = []
+  debts: CustomerDebt[] = [],
+  profits: ProfitEntry[] = []
 ): Promise<{ success: boolean; message: string }> {
   if (!scriptUrl || !scriptUrl.startsWith('https://script.google.com/')) {
     return {
@@ -861,6 +997,7 @@ export async function syncAllToGoogleSheets(
     })),
     cashBook,
     debts,
+    profits,
     settings: {
       storeName: settings.storeName,
       storeTagline: settings.storeTagline,
@@ -1090,6 +1227,48 @@ export function sendDebtCancellationToGoogleSheets(
   });
 }
 
+/**
+ * Sends a newly created profit entry to Google Sheets in the background
+ */
+export function sendProfitEntryToGoogleSheets(
+  scriptUrl: string | undefined,
+  entry: ProfitEntry
+): void {
+  if (!scriptUrl) return;
+  postToGoogleSheets(scriptUrl, {
+    action: 'add_profit_entry',
+    entry,
+  });
+}
+
+/**
+ * Sends an updated profit entry to Google Sheets in the background
+ */
+export function updateProfitEntryInGoogleSheets(
+  scriptUrl: string | undefined,
+  entry: ProfitEntry
+): void {
+  if (!scriptUrl || !entry.entryCode) return;
+  postToGoogleSheets(scriptUrl, {
+    action: 'update_profit_entry',
+    entry,
+  });
+}
+
+/**
+ * Deletes a profit entry from Google Sheets in the background
+ */
+export function deleteProfitEntryFromGoogleSheets(
+  scriptUrl: string | undefined,
+  entryCode: string
+): void {
+  if (!scriptUrl || !entryCode) return;
+  postToGoogleSheets(scriptUrl, {
+    action: 'delete_profit_entry',
+    entryCode,
+  });
+}
+
 export interface PulledSheetsData {
   customers: Customer[];
   transactions: Transaction[];
@@ -1097,6 +1276,7 @@ export interface PulledSheetsData {
   redemptions: Redemption[];
   cashBook: CashBookEntry[];
   debts: CustomerDebt[];
+  profits: ProfitEntry[];
   settings?: Partial<StoreSettings>;
 }
 
@@ -1374,6 +1554,22 @@ export async function fetchDataFromGoogleSheets(scriptUrl: string): Promise<{
       createdAt: b.createdAt || b.date || new Date().toISOString(),
     }));
 
+    const profits: ProfitEntry[] = (json.profits || []).map((p: any) => {
+      const cost = Number(p.costPrice) || 0;
+      const sell = Number(p.sellPrice) || 0;
+      return {
+        id: p.id || `lba-${p.entryCode}`,
+        entryCode: String(p.entryCode || ''),
+        date: String(p.date || new Date().toISOString().slice(0, 10)).slice(0, 10),
+        productName: String(p.productName || ''),
+        costPrice: cost,
+        sellPrice: sell,
+        profit: sell - cost,
+        createdBy: String(p.createdBy || 'Admin SCS'),
+        createdAt: p.createdAt || new Date().toISOString(),
+      };
+    });
+
     return {
       success: true,
       data: {
@@ -1383,6 +1579,7 @@ export async function fetchDataFromGoogleSheets(scriptUrl: string): Promise<{
         redemptions,
         cashBook,
         debts,
+        profits,
         settings: pulledSettings,
       },
       message: `Berhasil menarik ${customers.length} pelanggan dan ${transactions.length} transaksi dari Spreadsheet!`,

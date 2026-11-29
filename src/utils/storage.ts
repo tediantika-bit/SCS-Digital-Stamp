@@ -1,4 +1,4 @@
-import { Customer, Transaction, TransactionCategory, StampLedger, Reward, Redemption, StoreSettings, CashBookEntry, CustomerDebt } from '../types';
+import { Customer, Transaction, TransactionCategory, StampLedger, Reward, Redemption, StoreSettings, CashBookEntry, CustomerDebt, ProfitEntry } from '../types';
 
 // ============================================================================
 // URL GOOGLE APPS SCRIPT DEFAULT (OTOMATIS AKTIF DI SEMUA PERANGKAT / BROWSER)
@@ -53,6 +53,7 @@ export const DEFAULT_LEDGERS: StampLedger[] = [];
 export const DEFAULT_REDEMPTIONS: Redemption[] = [];
 export const DEFAULT_CASH_BOOK: CashBookEntry[] = [];
 export const DEFAULT_DEBTS: CustomerDebt[] = [];
+export const DEFAULT_PROFITS: ProfitEntry[] = [];
 
 // Storage Keys
 const STORAGE_PREFIX = 'scs_stamp_v2_';
@@ -66,6 +67,7 @@ const KEYS = {
   REDEMPTIONS: `${STORAGE_PREFIX}redemptions`,
   CASH_BOOK: `${STORAGE_PREFIX}cash_book`,
   DEBTS: `${STORAGE_PREFIX}debts`,
+  PROFITS: `${STORAGE_PREFIX}profits`,
 };
 
 export interface AppData {
@@ -78,6 +80,7 @@ export interface AppData {
   redemptions: Redemption[];
   cashBook: CashBookEntry[];
   debts: CustomerDebt[];
+  profits: ProfitEntry[];
 }
 
 export function loadAppData(): AppData {
@@ -92,6 +95,7 @@ export function loadAppData(): AppData {
       redemptions: DEFAULT_REDEMPTIONS,
       cashBook: DEFAULT_CASH_BOOK,
       debts: DEFAULT_DEBTS,
+      profits: DEFAULT_PROFITS,
     };
   }
 
@@ -105,6 +109,7 @@ export function loadAppData(): AppData {
     const rawRedemptions = localStorage.getItem(KEYS.REDEMPTIONS);
     const rawCashBook = localStorage.getItem(KEYS.CASH_BOOK);
     const rawDebts = localStorage.getItem(KEYS.DEBTS);
+    const rawProfits = localStorage.getItem(KEYS.PROFITS);
 
     let settings: StoreSettings = rawSettings ? JSON.parse(rawSettings) : DEFAULT_SETTINGS;
 
@@ -195,6 +200,7 @@ export function loadAppData(): AppData {
 
     const parsedCashBook: CashBookEntry[] = rawCashBook ? JSON.parse(rawCashBook) : DEFAULT_CASH_BOOK;
     const parsedDebts: CustomerDebt[] = rawDebts ? JSON.parse(rawDebts) : DEFAULT_DEBTS;
+    const parsedProfits: ProfitEntry[] = rawProfits ? JSON.parse(rawProfits) : DEFAULT_PROFITS;
 
     const normalizedDebts: CustomerDebt[] = parsedDebts.map(d => ({
       ...d,
@@ -245,6 +251,7 @@ export function loadAppData(): AppData {
       redemptions: normalizedRedemptions,
       cashBook: parsedCashBook,
       debts: normalizedDebts,
+      profits: parsedProfits,
     };
   } catch (err) {
     console.error('Failed to parse stored app data:', err);
@@ -258,6 +265,7 @@ export function loadAppData(): AppData {
       redemptions: DEFAULT_REDEMPTIONS,
       cashBook: DEFAULT_CASH_BOOK,
       debts: DEFAULT_DEBTS,
+      profits: DEFAULT_PROFITS,
     };
   }
 }
@@ -274,6 +282,7 @@ export function saveAppData(data: Partial<AppData>) {
     if (data.redemptions) localStorage.setItem(KEYS.REDEMPTIONS, JSON.stringify(data.redemptions));
     if (data.cashBook) localStorage.setItem(KEYS.CASH_BOOK, JSON.stringify(data.cashBook));
     if (data.debts) localStorage.setItem(KEYS.DEBTS, JSON.stringify(data.debts));
+    if (data.profits) localStorage.setItem(KEYS.PROFITS, JSON.stringify(data.profits));
   } catch (err) {
     console.error('Failed to persist app data:', err);
   }
@@ -290,6 +299,7 @@ export function resetAllData(): AppData {
     redemptions: DEFAULT_REDEMPTIONS,
     cashBook: DEFAULT_CASH_BOOK,
     debts: DEFAULT_DEBTS,
+    profits: DEFAULT_PROFITS,
   };
   saveAppData(initialData);
   return initialData;
